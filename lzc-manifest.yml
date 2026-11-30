@@ -1,0 +1,107 @@
+usage: 首次使用请在设置中添加模型供应商。旧版 FunASR 配置会备份到 /lzcapp/var/config/transcriber.pre-faster-whisper.json，再切换为本地 Faster Whisper。请到「设置 → 音频转写配置」下载所选模型。笔记、数据库和缓存沿用原目录。
+application:
+  subdomain: bilinotev2
+  upstreams:
+  - location: /
+    backend: http://bilinotev2:80
+    disable_trim_location: true
+  injects:
+  - id: lazycat-file-bridge
+    'on': request
+    auth_required: true
+    when:
+    - /__lazycat_file_bridge/*
+    do:
+    - params:
+        appDomain: '{{ .S.AppDomain }}'
+        boxDomain: '{{ .S.BoxDomain }}'
+      src: |
+        const bridgePrefix = "/__lazycat_file_bridge";
+        const requestHost = String(ctx.request.host || "")
+          .split(":")[0]
+          .toLowerCase();
+        const appHost = String(ctx.params.appDomain).toLowerCase();
+        const boxDomain = String(ctx.params.boxDomain).toLowerCase();
+        const method = String(ctx.request.method || "").toUpperCase();
+
+        if (
+          requestHost !== appHost ||
+          !appHost.endsWith("." + boxDomain) ||
+          !["GET", "HEAD", "PUT"].includes(method)
+        ) {
+          ctx.response.send(
+            ["GET", "HEAD", "PUT"].includes(method) ? 400 : 405,
+            "Invalid LazyCat file bridge request",
+          );
+          return;
+        }
+
+        const fileOrigin = "https://file." + boxDomain;
+        const targetPath =
+          "/files/home" + ctx.request.path.slice(bridgePrefix.length);
+
+        ctx.headers.del("Origin");
+        ctx.headers.del("Referer");
+        ctx.proxy.to(fileOrigin, {
+          path: targetPath,
+          query: ctx.request.raw_query,
+          use_target_host: true,
+          timeout_ms: 120000,
+          on_fail: "error",
+        });
+  - id: open-save-chooser
+    'on': browser
+    when:
+    - /*
+    do:
+    - src: file:///lzcapp/pkg/content/lazycat-injects/lzc-file-chooser-inject.js
+      params:
+        diskRoot: /_lzc/files/home
+        fileBridgeRoot: /__lazycat_file_bridge
+        fallbackMime: application/octet-stream
+        locale: auto
+        hooks:
+          fileSystemAccess: true
+          fileInput: true
+          downloadAnchor: true
+services:
+  bilinotev2:
+    # upstream: ghcr.io/jefferyhcool/bilinote:2.4.5@sha256:acb86e1e3da20db00e441b13028f475b1db81c20083d561f3e8d3e08b7d7ca31
+    image: registry.lazycat.cloud/peter/jefferyhcool/bilinote:d1ce05e505b23823
+    environment:
+      ENV: production
+      API_BASE_URL: ''
+      BACKEND_HOST: 0.0.0.0
+      BACKEND_PORT: '8483'
+      STATIC: /static
+      OUT_DIR: /lzcapp/var/static/screenshots
+      IMAGE_BASE_URL: /static/screenshots
+      DATA_DIR: /lzcapp/var/data
+      NOTE_OUTPUT_DIR: /lzcapp/var/note_results
+      VECTOR_DB_DIR: /lzcapp/var/vector_db
+      DATABASE_URL: sqlite:////lzcapp/var/bili_note.db
+      TRANSCRIBER_TYPE: fast-whisper
+      WHISPER_MODEL_SIZE: base
+      OPENAI_MAX_REQUEST_BYTES: '47185920'
+      OPENAI_MAX_IMAGES_PER_REQUEST: '12'
+      OPENAI_IMAGE_CONTEXT_PADDING_SECONDS: '18'
+      MODEL_DIR: /lzcapp/var/models
+      MODELSCOPE_CACHE: /lzcapp/var/models/modelscope
+      XDG_CACHE_HOME: /lzcapp/var/models/cache
+      TORCH_HOME: /lzcapp/var/models/torch
+      HF_HOME: /lzcapp/var/models/huggingface
+      TRANSFORMERS_CACHE: /lzcapp/var/models/huggingface/transformers
+    binds:
+    - /lzcapp/var:/lzcapp/var
+    healthcheck:
+      test:
+      - CMD
+      - /usr/local/bin/python
+      - -c
+      - from urllib.request import urlopen; urlopen('http://127.0.0.1/api/sys_check', timeout=5).close()
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+    entrypoint: /usr/local/bin/python
+    command: /lzcapp/pkg/content/startup.py

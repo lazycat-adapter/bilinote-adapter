@@ -1,0 +1,42 @@
+name: Update BiliNote for LazyCat
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['.lazycat-action.lock.yml', 'README.md']
+  schedule:
+    - cron: '31 5 * * *'
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: 仅检查版本（取消勾选后打包送审）
+        type: boolean
+        default: true
+      retry-rejected:
+        description: 修复后重试被拒绝的版本
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: bilinote-lazycat-update
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -B -m unittest discover -s tests -v
+  update:
+    needs: validate
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: lazycat-adapter/lazycat-action/.github/workflows/lazycat.yml@v1
+    with:
+      config: lazycat-action.yml
+      operation: auto
+      toolchains: docker
+      enable-qemu: false
+      dry-run: ${{ github.event_name == 'push' || inputs.dry-run || false }}
+      retry-rejected: ${{ github.event_name == 'workflow_dispatch' && inputs.retry-rejected || false }}
+    secrets: inherit

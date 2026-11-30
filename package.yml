@@ -1,0 +1,29 @@
+package: cloud.lzaycat.app.bilinote
+version: 2.0.0
+name: BiliNoteV2
+description: AI 视频笔记生成工具，支持视频链接转写、总结、截图和问答。
+author: JefferyHcool
+license: MIT
+homepage: https://github.com/JefferyHcool/BiliNote
+min_os_version: 1.5.0
+unsupported_platforms:
+- ios
+- android
+- tvos
+permissions:
+  required:
+  - net.internet
+  optional:
+  - net.lan
+  - device.dri.render
+  - document.write
+locales:
+  zh-CN:
+    name: BiliNote
+    description: AI 视频笔记生成工具，支持 Bilibili、YouTube、抖音等视频链接生成结构化 Markdown 笔记。
+    usage: 首次使用请在设置中添加模型供应商。旧版 FunASR 配置会备份到 /lzcapp/var/config/transcriber.pre-faster-whisper.json，再切换为本地 Faster Whisper。请到「设置 → 音频转写配置」下载所选模型。笔记、数据库和缓存沿用原目录。
+  en-US:
+    name: BiliNote
+    description: AI video note generator for structured Markdown notes from video links.
+    usage: Add a model provider in Settings. Upgrading from FunASR backs up the original settings and switches to local Faster Whisper. Download the selected model in transcription settings.
+      Existing notes, database and caches use the same paths.
