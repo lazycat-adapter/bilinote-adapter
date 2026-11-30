@@ -1,0 +1,56 @@
+version: 2
+source:
+    kind: git
+    version: 2.4.5
+    ref: refs/tags/v2.4.5
+    revision: be3889395afb5346aa4339ae933d3ba2e08f25a8
+    tag: v2.4.5
+fingerprint: sha256:ede78e84a1904a4e4eb08cb54938833d49aed5480b73b7e17052393bdeff605a
+status: packaged
+images:
+    - id: bilinotev2
+      source_ref: ghcr.io/jefferyhcool/bilinote:2.4.5@sha256:acb86e1e3da20db00e441b13028f475b1db81c20083d561f3e8d3e08b7d7ca31
+      source_digest: sha256:acb86e1e3da20db00e441b13028f475b1db81c20083d561f3e8d3e08b7d7ca31
+      runtime_ref: registry.lazycat.cloud/peter/jefferyhcool/bilinote:d1ce05e505b23823
+application:
+    package: cloud.lzaycat.app.bilinote
+    version: 2.4.5
+    lpk_sha256: 39c621f5d9a59600c853097b44c11b902967525164baef2e8fd69f27329a4b0c
+    changelog: |-
+        Upstream 2.4.5
+        ## What's Changed
+        * docs(readme): 推荐 KaCutAI 素材搜索工具 by @JefferyHcool in https://github.com/JefferyHcool/BiliNote/pull/435
+        * Develop by @JefferyHcool in https://github.com/JefferyHcool/BiliNote/pull/436
+        * fix(deps): bump requests to 2.32.4 by @katsugtgz in https://github.com/JefferyHcool/BiliNote/pull/438
+        * fix: 规范化含 BV 号的任意 B 站链接（稍后再看/收藏夹/追踪参数） by @pumpkinperson996 in https://github.com/JefferyHcool/BiliNote/pull/421
+        * fix(frontend): 视频链接缺协议头时自动补 https:// 而非直接拒绝 by @pumpkinperson996 in https://github.com/JefferyHcool/BiliNote/pull/423
+        * fix: 必剪转写实例复用导致的上传状态残留与并发竞争 by @pumpkinperson996 in https://github.com/JefferyHcool/BiliNote/pull/422
+        * Fix Whisper model selection caching by @pumpkinperson996 in https://github.com/JefferyHcool/BiliNote/pull/425
+        * fix(youtube): 修复 YouTube 笔记生成失败 "Requested format is not available" by @pumpkinperson996 in https://github.com/JefferyHcool/BiliNote/pull/427
+        * fix(downloader): yt-dlp 未设 retries 时零重试，一次网络抖动就让任务失败 by @pumpkinperson996 in https://github.com/JefferyHcool/BiliNote/pull/428
+        * chore(release): v2.4.5 by @JefferyHcool in https://github.com/JefferyHcool/BiliNote/pull/446
+
+        ## New Contributors
+        * @katsugtgz made their first contribution in https://github.com/JefferyHcool/BiliNote/pull/438
+        * @pumpkinperson996 made their first contribution in https://github.com/JefferyHcool/BiliNote/pull/421
+
+        **Full Changelog**: https://github.com/JefferyHcool/BiliNote/compare/v2.4.4...v2.4.5
+
+        ## What's Changed
+        * docs(readme): 推荐 KaCutAI 素材搜索工具 by @JefferyHcool in https://github.com/JefferyHcool/BiliNote/pull/435
+        * Develop by @JefferyHcool in https://github.com/JefferyHcool/BiliNote/pull/436
+        * fix(deps): bump requests to 2.32.4 by @katsugtgz in https://github.com/JefferyHcool/BiliNote/pull/438
+        * fix: 规范化含 BV 号的任意 B 站链接（稍后再看/收藏夹/追踪参数） by @pumpkinperson996 in https://github.com/JefferyHcool/BiliNote/pull/421
+        * fix(frontend): 视频链接缺协议头时自动补 https:// 而非直接拒绝 by @pumpkinperson996 in https://github.com/JefferyHcool/BiliNote/pull/423
+        * fix: 必剪转写实例复用导致的上传状态残留与并发竞争 by @pumpkinperson996 in https://github.com/JefferyHcool/BiliNote/pull/422
+        * Fix Whisper model selection caching by @pumpkinperson996 in https://github.com/JefferyHcool/BiliNote/pull/425
+        * fix(youtube): 修复 YouTube 笔记生成失败 "Requested format is not available" by @pumpkinperson996 in https://github.com/JefferyHcool/BiliNote/pull/427
+        * fix(downloader): yt-dlp 未设 retries 时零重试，一次网络抖动就让任务失败 by @pumpkinperson996 in https://github.com/JefferyHcool/BiliNote/pull/428
+        * chore(release): v2.4.5 by @JefferyHcool in https://github.com/JefferyHcool/BiliNote/pull/446
+
+        ## New Contributors
+        * @katsugtgz made their first contribution in https://github.com/JefferyHcool/BiliNote/pull/438
+        * @pumpkinperson996 made their first contribution in https://github.com/JefferyHcool/BiliNote/pull/421
+
+        **Full Changelog**: https://github.com/JefferyHcool/BiliNote/compare/v2.4.4...v2.4.5
+packaged_at: 2026-11-30T07:34:09.645194612Z
