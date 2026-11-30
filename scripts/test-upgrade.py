@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import re
 import shlex
+import shutil
 import subprocess
 import tarfile
 import tempfile
@@ -86,7 +87,7 @@ def ready(container):
     raise TimeoutError("BiliNote did not serve its frontend and backend")
 
 
-def run_upgrade(lpk, source):
+def run_upgrade(lpk, source, profile):
     old = baseline(lpk)
     spec = yaml.safe_load((ROOT / "lzc-manifest.yml").read_text())
     new = spec["services"]["bilinotev2"]
@@ -96,8 +97,8 @@ def run_upgrade(lpk, source):
     volume = docker("volume", "create")
     current = None
 
-    def start(service, image):
-        args = ["run", "-d", "--platform", "linux/amd64", "-p", "127.0.0.1::80",
+    def start(service, image, port=""):
+        args = ["run", "-d", "--platform", "linux/amd64", "-p", f"127.0.0.1:{port}:80",
                 "-v", volume + ":/lzcapp/var", "-v", str(ROOT / "content") + ":/lzcapp/pkg/content:ro"]
         for key, value in service["environment"].items():
             args.extend(["-e", f"{key}={value}"])
@@ -105,11 +106,18 @@ def run_upgrade(lpk, source):
             args.extend(["--entrypoint", service["entrypoint"]])
         return docker(*args, image, *shlex.split(service.get("command", "")))
 
+    def browser(phase, base):
+        chrome = shutil.which("google-chrome") or shutil.which("chromium")
+        if not chrome:
+            raise RuntimeError("Chrome is required for browser-history acceptance")
+        subprocess.run(["node", str(ROOT/"scripts/test-history.cjs"), phase, base, str(profile), chrome], check=True)
+
     def verify(base):
         assert any(row["name"] == "migration-fixture" for row in http(base, "/api/get_all_providers"))
         assert http(base, "/api/get_downloader_cookie/bilibili")["cookie"] == "fixture-cookie"
         assert http(base, "/api/task_status/upgrade-fixture")["result"]["markdown"] == "旧版笔记"
         assert http(base, "/static/screenshots/fixture.txt", raw=True) == b"test-screenshot"
+        assert http(base, "/uploads/fixture.txt", raw=True) == b"test-upload"
 
     try:
         current = start(old, OLD)
@@ -119,20 +127,23 @@ def run_upgrade(lpk, source):
         http(base, "/api/update_downloader_cookie", {"platform":"bilibili","cookie":"fixture-cookie"})
         docker("exec", current, "sh", "-ec", """
             cd /app/backend
-            printf '%s' '{"markdown":"旧版笔记"}' >note_results/upgrade-fixture.json
+            printf '%s' '{"markdown":"旧版笔记","audio_meta":{"title":"服务器旧笔记"}}' >note_results/upgrade-fixture.json
             printf test-screenshot >static/screenshots/fixture.txt
+            printf test-upload >uploads/fixture.txt
             for d in data models uploads vector_db logs; do printf '%s' "$d" >"$d/.upgrade-fixture"; done
             cp config/transcriber.json /lzcapp/var/expected.json
             """)
         verify(base)
+        browser("old", base)
         docker("stop", "-t", "15", current)
         docker("rm", current)
-        current = start(new, source)
+        current = start(new, source, base.rsplit(":", 1)[1])
         for attempt in range(2):
             if attempt:
                 docker("restart", current)
             base = ready(current)
             verify(base)
+            browser("new", base)
             conf = http(base, "/api/transcriber_config")
             assert (conf["transcriber_type"], conf["whisper_model_size"]) == ("fast-whisper","base")
             docker("exec", current, "sh", "-ec", """
@@ -161,4 +172,5 @@ if __name__ == "__main__":
         lpk = args.baseline or Path(temp)/"baseline.lpk"
         if not args.baseline:
             subprocess.run(["curl", "-fLsS", "--retry", "3", "--max-time", "600", "-o", str(lpk), URL], check=True)
-        run_upgrade(lpk, source[1])
+        subprocess.run(["npm", "ci", "--prefix", str(ROOT/"scripts"), "--ignore-scripts", "--no-audit", "--no-fund"], check=True)
+        run_upgrade(lpk, source[1], Path(temp)/"browser-profile")

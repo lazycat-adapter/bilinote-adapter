@@ -1,6 +1,8 @@
 """Preserve the 2.0.0 layout and migrate its local speech engine before startup."""
 import json
 import os
+import re
+import shutil
 from pathlib import Path
 import tempfile
 
@@ -44,6 +46,32 @@ def migrate(config):
     atomic_write(config, (json.dumps(settings, ensure_ascii=False, indent=2) + "\n").encode())
 
 
+def install_history_import(var, web):
+    # Record only tasks present on the first adapted startup. A new browser can
+    # recover those older server notes even when its old localStorage is empty.
+    snapshot = var / ".bilinote-legacy-ids.json"
+    if not snapshot.exists():
+        keys = {p.name.removesuffix(".json").removesuffix(".status")
+                for p in (var / "note_results").glob("*.json")
+                if "_" not in p.stem and not p.is_symlink()}
+        atomic_write(snapshot, json.dumps(sorted(keys)).encode(), create_only=True)
+    index = web / "index.html"
+    html = index.read_text()
+    # Load the application only after IndexedDB commits, before Zustand hydrates.
+    # The asset name ties the bootstrap to this upstream build.
+    pattern = r'(<script type="module" crossorigin src=")(\./assets/)(?:lazycat-)?(index-[\w-]+\.js)("></script>)'
+    matches = list(re.finditer(pattern, html))
+    if len(matches) != 1:
+        raise ValueError("Unknown upstream frontend entry")
+    match = matches[0]
+    asset = match[3]
+    if not (web / "assets" / asset).is_file():
+        raise FileNotFoundError(asset)
+    bridge = Path(__file__).with_name("history.js").read_text()
+    (web / "assets" / ("lazycat-" + asset)).write_text(bridge + "\nawait import('./" + asset + "');\n")
+    index.write_text(html[:match.start()] + match[1] + match[2] + "lazycat-" + asset + match[4] + html[match.end():])
+
+
 def main():
     var = Path("/lzcapp/var")
     app = Path("/app/backend")
@@ -58,6 +86,8 @@ def main():
             link.rmdir()  # Fail if a future image ships real files here.
         link.symlink_to(target, target_is_directory=True)
     migrate(var / "config/transcriber.json")
+    install_history_import(var, Path("/usr/share/nginx/html"))
+    shutil.copyfile(Path(__file__).with_name("nginx.conf"), "/etc/nginx/conf.d/default.conf")
     os.execl("/usr/bin/supervisord", "supervisord", "-c", "/lzcapp/pkg/content/supervisord.conf")
 
 
